@@ -226,6 +226,10 @@ struct SwitchView: View {
     private var hintStrip: some View {
         HStack(spacing: 18) {
             hint("↵", isSpaceMode ? "switch space" : "switch")
+            if !isSpaceMode {
+                hint(forwardHintKey, "forward")
+                hint(backwardHintKey, "back")
+            }
             hint(navKey, "navigate")
             if prefs.shiftTapReverses { hint("⇧", "reverse") }
             if !isSpaceMode { hint(closeKey, "close") }
@@ -240,6 +244,22 @@ struct SwitchView: View {
 
     private var navKey: String {
         (prefs.verticalList || isSpaceMode) ? "↑↓" : "←↑↓→"
+    }
+
+    private var forwardHintKey: String {
+        switch model.mode {
+        case .allWindows: return HotkeyConfig.shared.allWindowsForward.displayString
+        case .currentApp: return HotkeyConfig.shared.currentAppForward.displayString
+        case .spaces: return ""
+        }
+    }
+
+    private var backwardHintKey: String {
+        switch model.mode {
+        case .allWindows: return HotkeyConfig.shared.allWindowsBackward.displayString
+        case .currentApp: return HotkeyConfig.shared.currentAppBackward.displayString
+        case .spaces: return ""
+        }
     }
 
     private var closeKey: String {

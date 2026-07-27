@@ -21,6 +21,11 @@ struct HotkeyBinding: Codable, Equatable {
         modifiersRaw: CGEventFlags.maskAlternate.rawValue
     )
 
+    static let defaultAllWindowsForward = HotkeyBinding(keyCode: 48, modifiersRaw: 0)
+    static let defaultAllWindowsBackward = HotkeyBinding(keyCode: 48, modifiersRaw: CGEventFlags.maskShift.rawValue)
+    static let defaultCurrentAppForward = HotkeyBinding(keyCode: 50, modifiersRaw: 0)
+    static let defaultCurrentAppBackward = HotkeyBinding(keyCode: 50, modifiersRaw: CGEventFlags.maskShift.rawValue)
+
     static let defaultSpaces = HotkeyBinding(
         keyCode: 48, // Tab
         modifiersRaw: CGEventFlags.maskControl.rawValue
@@ -73,6 +78,10 @@ final class HotkeyConfig {
     private let spacesKey = "switch.hotkey.spaces"
     private let spacesAlternateKey = "switch.hotkey.spaces.alternate"
     private let stickyKey = "switch.hotkey.stickyToggle"
+    private let allForwardKey = "switch.hotkey.allWindows.forward"
+    private let allBackwardKey = "switch.hotkey.allWindows.backward"
+    private let appForwardKey = "switch.hotkey.currentApp.forward"
+    private let appBackwardKey = "switch.hotkey.currentApp.backward"
     private let seededKey = "switch.hotkey.seeded"
 
     private let lock = NSLock()
@@ -138,6 +147,26 @@ final class HotkeyConfig {
         set { store(newValue, key: stickyKey) { self.cachedSticky = newValue } }
     }
 
+    var allWindowsForward: HotkeyBinding {
+        get { load(allForwardKey) ?? .defaultAllWindowsForward }
+        set { store(newValue, key: allForwardKey) { } }
+    }
+
+    var allWindowsBackward: HotkeyBinding {
+        get { load(allBackwardKey) ?? .defaultAllWindowsBackward }
+        set { store(newValue, key: allBackwardKey) { } }
+    }
+
+    var currentAppForward: HotkeyBinding {
+        get { load(appForwardKey) ?? .defaultCurrentAppForward }
+        set { store(newValue, key: appForwardKey) { } }
+    }
+
+    var currentAppBackward: HotkeyBinding {
+        get { load(appBackwardKey) ?? .defaultCurrentAppBackward }
+        set { store(newValue, key: appBackwardKey) { } }
+    }
+
     func resetToDefaults() {
         write(.defaultAllWindows, key: allKey)
         write(.defaultCurrentApp, key: appKey)
@@ -146,6 +175,10 @@ final class HotkeyConfig {
         defaults.removeObject(forKey: spacesKey)
         defaults.removeObject(forKey: spacesAlternateKey)
         defaults.removeObject(forKey: stickyKey)
+        defaults.removeObject(forKey: allForwardKey)
+        defaults.removeObject(forKey: allBackwardKey)
+        defaults.removeObject(forKey: appForwardKey)
+        defaults.removeObject(forKey: appBackwardKey)
         lock.lock()
         cachedAll = .defaultAllWindows
         cachedAllAlternate = nil

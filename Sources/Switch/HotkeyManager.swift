@@ -240,6 +240,22 @@ final class HotkeyManager {
                 return nil
             }
 
+            stateLock.lock()
+            let armedMode = armed
+            let activeBinding = armedBinding
+            stateLock.unlock()
+            if let armedMode, let activeBinding,
+               let navigation = navigationBinding(for: armedMode, keyCode: kc),
+               navigationMatches(navigation, flags: flags, armBinding: activeBinding) {
+                stateLock.lock()
+                advanced = true
+                stateLock.unlock()
+                DispatchQueue.main.async { [weak self] in
+                    self?.onAdvance?(navigation.direction == .backward)
+                }
+                return nil
+            }
+
             if let allBinding {
                 armOrAdvance(.allWindows, binding: allBinding, shift: shift)
                 return nil
@@ -252,11 +268,6 @@ final class HotkeyManager {
                 armOrAdvance(.currentApp, binding: appBinding, shift: shift)
                 return nil
             }
-
-            stateLock.lock()
-            let armedMode = armed
-            let activeBinding = armedBinding
-            stateLock.unlock()
 
             if armedMode != nil {
                 let sticky = UserDefaults.standard.bool(forKey: SwitchPreferences.stickyModeKey)
@@ -479,5 +490,35 @@ final class HotkeyManager {
 
     private func digitIndex(for kc: CGKeyCode) -> Int? {
         Self.kcDigits.firstIndex(of: kc) ?? Self.kcKeypadDigits.firstIndex(of: kc)
+    }
+
+    private enum NavigationDirection { case forward, backward }
+
+    private struct NavigationBinding {
+        let binding: HotkeyBinding
+        let direction: NavigationDirection
+    }
+
+    private func navigationBinding(for mode: Mode, keyCode: CGKeyCode) -> NavigationBinding? {
+        let config = HotkeyConfig.shared
+        let candidates: [(HotkeyBinding, NavigationDirection)]
+        switch mode {
+        case .allWindows:
+            candidates = [(config.allWindowsForward, .forward), (config.allWindowsBackward, .backward)]
+        case .currentApp:
+            candidates = [(config.currentAppForward, .forward), (config.currentAppBackward, .backward)]
+        case .spaces:
+            return nil
+        }
+        return candidates.first { CGKeyCode($0.0.keyCode) == keyCode }
+            .map { NavigationBinding(binding: $0.0, direction: $0.1) }
+    }
+
+    private func navigationMatches(_ navigation: NavigationBinding, flags: CGEventFlags, armBinding: HotkeyBinding) -> Bool {
+        let mask: CGEventFlags = [.maskCommand, .maskAlternate, .maskControl, .maskShift]
+        let required = navigation.binding.cgFlags.intersection(mask)
+        let held = flags.intersection(mask)
+        let arming = armBinding.cgFlags.intersection([.maskCommand, .maskAlternate, .maskControl])
+        return held.subtracting(arming) == required || held == required.union(arming)
     }
 }

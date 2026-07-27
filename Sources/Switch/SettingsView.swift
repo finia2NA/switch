@@ -17,6 +17,10 @@ final class SettingsModel: ObservableObject {
     @Published var spaces: HotkeyBinding? = HotkeyConfig.shared.spaces
     @Published var spacesAlternate: HotkeyBinding? = HotkeyConfig.shared.spacesAlternate
     @Published var stickyToggle: HotkeyBinding? = HotkeyConfig.shared.stickyToggle
+    @Published var allWindowsForward: HotkeyBinding = HotkeyConfig.shared.allWindowsForward
+    @Published var allWindowsBackward: HotkeyBinding = HotkeyConfig.shared.allWindowsBackward
+    @Published var currentAppForward: HotkeyBinding = HotkeyConfig.shared.currentAppForward
+    @Published var currentAppBackward: HotkeyBinding = HotkeyConfig.shared.currentAppBackward
 
     init() { refresh() }
 
@@ -38,6 +42,10 @@ final class SettingsModel: ObservableObject {
         spaces = HotkeyConfig.shared.spaces
         spacesAlternate = HotkeyConfig.shared.spacesAlternate
         stickyToggle = HotkeyConfig.shared.stickyToggle
+        allWindowsForward = HotkeyConfig.shared.allWindowsForward
+        allWindowsBackward = HotkeyConfig.shared.allWindowsBackward
+        currentAppForward = HotkeyConfig.shared.currentAppForward
+        currentAppBackward = HotkeyConfig.shared.currentAppBackward
     }
 
     func setLaunchAtLogin(_ enabled: Bool) {
@@ -97,6 +105,11 @@ final class SettingsModel: ObservableObject {
         HotkeyConfig.shared.stickyToggle = b
         stickyToggle = b
     }
+
+    func updateAllWindowsForward(_ b: HotkeyBinding) { HotkeyConfig.shared.allWindowsForward = b; allWindowsForward = b }
+    func updateAllWindowsBackward(_ b: HotkeyBinding) { HotkeyConfig.shared.allWindowsBackward = b; allWindowsBackward = b }
+    func updateCurrentAppForward(_ b: HotkeyBinding) { HotkeyConfig.shared.currentAppForward = b; currentAppForward = b }
+    func updateCurrentAppBackward(_ b: HotkeyBinding) { HotkeyConfig.shared.currentAppBackward = b; currentAppBackward = b }
 
     func resetHotkeys() {
         HotkeyConfig.shared.resetToDefaults()
@@ -193,10 +206,14 @@ struct SettingsView: View {
                                   alternate: model.allWindowsAlternate,
                                   onCapture: { applyHotkey($0, replacing: model.allWindows) { model.updateAllWindows($0) } },
                                   onAlternateCapture: { applyHotkey($0, replacing: model.allWindowsAlternate) { model.updateAllWindowsAlternate($0) } })
+                        navigationKeyRow(label: "All windows forward", binding: model.allWindowsForward) { applyNavigation($0) { model.updateAllWindowsForward($0) } }
+                        navigationKeyRow(label: "All windows backward", binding: model.allWindowsBackward) { applyNavigation($0) { model.updateAllWindowsBackward($0) } }
                         hotkeyRow(label: "Current app", binding: model.currentApp,
                                   alternate: model.currentAppAlternate,
                                   onCapture: { applyHotkey($0, replacing: model.currentApp) { model.updateCurrentApp($0) } },
                                   onAlternateCapture: { applyHotkey($0, replacing: model.currentAppAlternate) { model.updateCurrentAppAlternate($0) } })
+                        navigationKeyRow(label: "Current app forward", binding: model.currentAppForward) { applyNavigation($0) { model.updateCurrentAppForward($0) } }
+                        navigationKeyRow(label: "Current app backward", binding: model.currentAppBackward) { applyNavigation($0) { model.updateCurrentAppBackward($0) } }
                         hotkeyRow(label: "Spaces", binding: model.spaces,
                                   alternate: model.spacesAlternate,
                                   detail: "Cycle Spaces. Conflicts with browser tab switching if set to ⌃Tab.",
@@ -834,6 +851,15 @@ struct SettingsView: View {
         .frame(height: 28)
     }
 
+    private func navigationKeyRow(label: String, binding: HotkeyBinding, onCapture: @escaping (HotkeyBinding) -> Void) -> some View {
+        HStack(spacing: 12) {
+            Text(label).font(.system(size: 13, weight: .medium)).frame(width: 138, alignment: .leading)
+            KeyRecorderField(initialBinding: binding, onCapture: onCapture, accent: prefs.accent.color)
+                .frame(width: 150, height: 28)
+            Spacer()
+        }
+    }
+
     private func accentSwatch(_ choice: SwitchPreferences.AccentChoice) -> some View {
         let active = prefs.accent == choice
         return Button {
@@ -886,6 +912,15 @@ struct SettingsView: View {
          model.currentApp, model.currentAppAlternate,
          model.spaces, model.spacesAlternate,
          model.stickyToggle].compactMap { $0 }
+    }
+
+    private func applyNavigation(_ b: HotkeyBinding, save: (HotkeyBinding) -> Void) {
+        if b.keyCode == 53 || b.keyCode == 36 || b.keyCode == 76 {
+            rejectMessage = "That key is reserved while the picker is open."
+        } else {
+            rejectMessage = nil
+            save(b)
+        }
     }
 
 }
